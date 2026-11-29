@@ -5,6 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>GPS on Scan</title>
 
+  <!-- Content Security Policy: only run code and load files from this site, and send
+       nothing anywhere else. If a bug ever let injected HTML in, it couldn't load
+       outside scripts or send your location off the phone.
+       blob: is for the map photos, which are shown via object URLs. -->
+  <meta http-equiv="Content-Security-Policy" content="
+    default-src 'none';
+    script-src 'self';
+    style-src 'self';
+    img-src 'self' blob:;
+    connect-src 'self';
+    manifest-src 'self';
+    worker-src 'self';
+    base-uri 'none';
+    form-action 'none';
+    object-src 'none'">
+
   <!-- PWA bits: manifest (Android/desktop install), icons, theme colour -->
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#2f6b4f">

@@ -8,8 +8,12 @@
 // launch when online), installs the new worker next to the old one, and the page shows a
 // "new version ready" toast. Tapping Reload activates it.
 
-const VERSION = 'v4';
-const CACHE = `gps-on-scan-${VERSION}`;
+const VERSION = 'v5';
+// Other apps may share this origin (e.g. several apps under one github.io address), and
+// caches are per origin, not per path. So every cache name carries this app's prefix, and
+// we only ever read or delete caches with that prefix.
+const PREFIX = 'gps-on-scan-';
+const CACHE = `${PREFIX}${VERSION}`;
 
 const ASSETS = [
   './',
@@ -32,10 +36,13 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  // Delete caches left over from older versions, then take control of open pages.
+  // Delete this app's caches from older versions (never other apps' caches),
+  // then take control of open pages.
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys
+        .filter((k) => k.startsWith(PREFIX) && k !== CACHE)
+        .map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
@@ -48,14 +55,17 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
 
+  // Look only in our own cache (caches.match() alone would search every app's caches).
+  const cached = (r, opts) => caches.open(CACHE).then((c) => c.match(r, opts));
+
   // Page loads (including deep links like ./#map=…) always get the cached app shell.
   if (req.mode === 'navigate') {
-    event.respondWith(caches.match('./index.html').then((hit) => hit || fetch(req)));
+    event.respondWith(cached('./index.html').then((hit) => hit || fetch(req)));
     return;
   }
 
   // Everything else: cache first, network as fallback.
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)),
+    cached(req, { ignoreSearch: true }).then((hit) => hit || fetch(req)),
   );
 });
