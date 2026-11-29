@@ -1,0 +1,12 @@
+{
+  "name": "gps-on-scan",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "Prototype PWA: show your GPS position on a photo of a paper map, offline.",
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node test/geo.test.mjs"
+  }
+}

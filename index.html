@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>GPS on Scan</title>
+
+  <!-- PWA bits: manifest (Android/desktop install), icons, theme colour -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#2f6b4f">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+
+  <!-- iOS ignores most of the manifest's icon info and still reads these -->
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GPS on Scan">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+
+  <!-- ───────────── Screen 1: list of saved maps ───────────── -->
+  <section id="list-screen" class="screen">
+    <header class="bar">
+      <h1>GPS on Scan</h1>
+      <button id="install-btn" class="bar-btn" hidden>Install</button>
+    </header>
+
+    <main class="list">
+      <div id="install-hint" class="hint" hidden></div>
+      <ul id="map-list"></ul>
+      <p id="empty" class="empty" hidden>
+        No maps yet.<br>Take a photo of a trail map or info board to start.
+      </p>
+    </main>
+
+    <footer class="list-footer">
+      <label class="btn primary big">
+        📷 Add map photo
+        <!-- No "capture" attribute, so the phone offers both camera and gallery -->
+        <input id="file-input" type="file" accept="image/*" hidden>
+      </label>
+      <p id="status-line" class="muted small"></p>
+    </footer>
+  </section>
+
+  <!-- ───────────── Screen 2: one map + GPS ───────────── -->
+  <section id="map-screen" class="screen" hidden>
+    <header class="bar">
+      <button id="back-btn" class="bar-btn icon" aria-label="Back">‹</button>
+      <h1 id="map-title" title="Tap to rename">Map</h1>
+      <span id="gps-chip" class="chip">GPS…</span>
+    </header>
+
+    <div id="viewer-wrap">
+      <canvas id="viewer"></canvas>
+
+      <div id="calib-panel" class="banner" hidden>
+        <p id="calib-text"></p>
+        <label class="small">Fit:
+          <select id="model-select">
+            <option value="auto">Auto (simplest that fits)</option>
+            <option value="similarity">Scale + rotate (2+ points)</option>
+            <option value="affine">Affine (3+ points)</option>
+            <option value="homography">Perspective (4+ points)</option>
+          </select>
+        </label>
+      </div>
+      <div id="hint-panel" class="banner small" hidden></div>
+    </div>
+
+    <nav class="toolbar">
+      <button id="calib-btn">📍 Calibrate</button>
+      <button id="locate-btn">◎ Me</button>
+      <button id="wake-btn">☀ Screen on</button>
+    </nav>
+  </section>
+
+  <!-- ───────────── Calibration point dialog ───────────── -->
+  <dialog id="point-dialog">
+    <form method="dialog">
+      <h2 id="pd-title">New calibration point</h2>
+      <p id="pd-info" class="muted small"></p>
+
+      <div id="pd-new" class="stack">
+        <button type="button" id="pd-gps" class="btn primary">I'm standing here</button>
+        <p class="muted small">…or type the coordinates of this spot (WGS84), e.g. read from the
+          map's grid or a landmark you looked up earlier:</p>
+        <input id="pd-coords" placeholder="-33.9628, 18.4098" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <p id="pd-error" class="error small" hidden></p>
+        <button type="button" id="pd-enter" class="btn">Use these coordinates</button>
+      </div>
+
+      <div id="pd-existing" class="stack" hidden>
+        <button type="button" id="pd-delete" class="btn danger">Delete this point</button>
+      </div>
+
+      <button value="cancel" class="btn">Cancel</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-btn" hidden></button>
+  </div>
+
+</body>
+</html>
