@@ -1,0 +1,5 @@
+# Store and check out text files with LF on every platform (overrides core.autocrlf).
+* text=auto eol=lf
+
+# Never touch binary files.
+*.png binary
