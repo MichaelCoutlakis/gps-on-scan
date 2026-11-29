@@ -219,6 +219,33 @@ export function parseLatLon(text) {
   return lat !== null && lon !== null ? valid(lat, lon) : null;
 }
 
+/**
+ * Parses one coordinate: "-33.9628", "33.9628 S", "33°57'46\"S" or "33 57 46.2 S".
+ * `axis` is 'lat' or 'lon'. A hemisphere letter must suit the axis (N/S or E/W) and sets
+ * the sign. Returns a number, or null if unreadable or out of range.
+ */
+export function parseCoord(text, axis) {
+  const s = text.trim().toUpperCase();
+  const m = s.match(/^([-+]?)\s*(\d+(?:\.\d+)?)(?:\s*°\s*|\s+)?(?:(\d+(?:\.\d+)?)\s*['′]?\s*)?(?:(\d+(?:\.\d+)?)\s*["″]?\s*)?([NSEW])?$/);
+  if (!m) return null;
+  const [, sign, d, min, sec, hemi] = m;
+  if (hemi && !(axis === 'lat' ? 'NS' : 'EW').includes(hemi)) return null;
+  if (sign && hemi) return null; // "-33 S" is ambiguous
+  if ((min && +min >= 60) || (sec && +sec >= 60)) return null;
+  let v = +d + (+min || 0) / 60 + (+sec || 0) / 3600;
+  if (sign === '-' || hemi === 'S' || hemi === 'W') v = -v;
+  return Math.abs(v) <= (axis === 'lat' ? 90 : 180) ? v : null;
+}
+
+/** Flips the sign of a coordinate as typed: adds/removes a leading "-", or swaps N↔S / E↔W. */
+export function flipSign(text) {
+  const s = text.trim();
+  if (/[NSEWnsew]\s*$/.test(s)) {
+    return s.replace(/[NSEWnsew](?=\s*$)/, (h) => ({ N: 'S', S: 'N', E: 'W', W: 'E' })[h.toUpperCase()]);
+  }
+  return s.startsWith('-') ? s.slice(1) : `-${s.replace(/^\+/, '')}`;
+}
+
 function valid(lat, lon) {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lat, lon] : null;
 }

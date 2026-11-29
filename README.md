@@ -23,7 +23,11 @@ In desktop Chrome you can fake GPS under DevTools → ⋮ → More tools → **S
 1. **Add map photo**: use the camera or pick from the gallery.
 2. **Calibrate**: tap a spot you can identify (hut, junction, peak), then either
    - **"I'm standing here"**: uses your current GPS. This works offline, so you can calibrate as you walk, or
-   - type its coordinates (`-33.9628, 18.4098` or `33°57'46"S 18°24'35"E`), e.g. read from a topo map's grid.
+   - type its latitude and longitude, e.g. read from a topo map's grid. Each box takes decimal
+     degrees (`-33.9628`) or degrees/minutes/seconds (`33°57'46"S`), and **±** flips N/S or E/W
+     (the iPhone number keypad has no minus key, so the boxes use the normal keyboard).
+     **📋 Paste coordinates** fills both boxes from a copied pair such as `-33.9628, 18.4098`,
+     and pasting a pair into either box does the same.
 3. With 2 points the map is calibrated. A 3rd point onwards gives an error estimate in metres,
    and red lines show how far off each point is (a wrongly placed point stands out).
 4. **◎ Me** follows your position. **☀ Screen on** stops the phone from sleeping.

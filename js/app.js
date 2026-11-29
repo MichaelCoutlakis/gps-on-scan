@@ -1,5 +1,5 @@
 import * as db from './db.js';
-import { fitTransform, parseLatLon, formatLatLon, distance, formatDistance, MODEL_LABELS } from './geo.js';
+import { fitTransform, parseLatLon, parseCoord, flipSign, formatLatLon, distance, formatDistance, MODEL_LABELS } from './geo.js';
 import { Viewer } from './viewer.js';
 
 const $ = (id) => document.getElementById(id);
@@ -386,7 +386,10 @@ function openPointDialog(index) {
   if (isNew) {
     $('pd-title').textContent = `New calibration point (#${state.map.points.length + 1})`;
     $('pd-info').textContent = '';
-    $('pd-coords').value = '';
+    for (const id of ['pd-lat', 'pd-lon']) {
+      $(id).value = '';
+      $(id).removeAttribute('aria-invalid');
+    }
     const gps = $('pd-gps');
     gps.disabled = !state.fix;
     gps.textContent = state.fix
@@ -421,19 +424,82 @@ $('pd-gps').addEventListener('click', () => {
   addPoint(state.fix.lat, state.fix.lon, 'gps', state.fix.acc);
 });
 
+// ── Typed coordinates: two boxes, ± buttons, paste ──
+
+const COORD_HELP = 'Use decimal degrees (-33.9628) or degrees, minutes and seconds (33°57\'46"S).';
+
+function showCoordError(msg) {
+  $('pd-error').textContent = msg;
+  $('pd-error').hidden = !msg;
+}
+
+const fmtCoord = (v) => String(+v.toFixed(6));
+
+/** Puts a "lat, lon" pair into both boxes. Returns false if the text isn't a pair. */
+function fillPair(text) {
+  const ll = parseLatLon(text);
+  if (!ll) return false;
+  $('pd-lat').value = fmtCoord(ll[0]);
+  $('pd-lon').value = fmtCoord(ll[1]);
+  for (const id of ['pd-lat', 'pd-lon']) $(id).removeAttribute('aria-invalid');
+  showCoordError('');
+  return true;
+}
+
 $('pd-enter').addEventListener('click', () => {
-  const ll = parseLatLon($('pd-coords').value);
-  if (!ll) {
-    $('pd-error').textContent = 'Could not read that. Try "-33.9628, 18.4098" or 33°57\'46"S 18°24\'35"E.';
-    $('pd-error').hidden = false;
+  // A pair typed into one box (and the other left empty) is split rather than rejected.
+  if (!$('pd-lon').value.trim()) fillPair($('pd-lat').value);
+  if (!$('pd-lat').value.trim()) fillPair($('pd-lon').value);
+
+  const lat = parseCoord($('pd-lat').value, 'lat');
+  const lon = parseCoord($('pd-lon').value, 'lon');
+  $('pd-lat').toggleAttribute('aria-invalid', lat === null);
+  $('pd-lon').toggleAttribute('aria-invalid', lon === null);
+  if (lat === null || lon === null) {
+    const which = lat === null && lon === null ? 'either coordinate' : lat === null ? 'the latitude' : 'the longitude';
+    showCoordError(`Couldn't read ${which}. ${COORD_HELP}`);
     return;
   }
-  addPoint(ll[0], ll[1], 'typed');
+  addPoint(lat, lon, 'typed');
 });
 
-// Enter in the text box would otherwise "submit" the dialog via its Cancel button.
-$('pd-coords').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') { e.preventDefault(); $('pd-enter').click(); }
+for (const id of ['pd-lat', 'pd-lon']) {
+  // Enter would otherwise "submit" the dialog via its Cancel button.
+  $(id).addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); $('pd-enter').click(); }
+  });
+  // Pasting a whole "lat, lon" pair into either box fills both.
+  $(id).addEventListener('paste', (e) => {
+    if (fillPair(e.clipboardData?.getData('text') ?? '')) e.preventDefault();
+  });
+  $(id).addEventListener('input', () => $(id).removeAttribute('aria-invalid'));
+}
+
+for (const btn of document.querySelectorAll('.sign-btn')) {
+  btn.addEventListener('click', () => {
+    const input = $(btn.dataset.for);
+    input.value = flipSign(input.value);
+    input.removeAttribute('aria-invalid');
+  });
+}
+
+// Reading the clipboard needs a tap from the user. iOS then shows its own "Paste" bubble
+// to confirm, and Android Chrome may ask for permission once.
+$('pd-paste').hidden = !navigator.clipboard?.readText;
+$('pd-paste').addEventListener('click', async () => {
+  let text;
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    showCoordError("Couldn't read the clipboard. Long-press a box and paste instead.");
+    return;
+  }
+  if (!fillPair(text)) {
+    const shown = text.trim().slice(0, 40);
+    showCoordError(shown
+      ? `The clipboard holds "${shown}", which isn't a pair of coordinates.`
+      : 'The clipboard is empty.');
+  }
 });
 
 $('pd-delete').addEventListener('click', async () => {

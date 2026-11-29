@@ -8,7 +8,7 @@
 // launch when online), installs the new worker next to the old one, and the page shows a
 // "new version ready" toast. Tapping Reload activates it.
 
-const VERSION = 'v5';
+const VERSION = 'v6';
 // Other apps may share this origin (e.g. several apps under one github.io address), and
 // caches are per origin, not per path. So every cache name carries this app's prefix, and
 // we only ever read or delete caches with that prefix.

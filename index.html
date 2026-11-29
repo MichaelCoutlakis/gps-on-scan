@@ -105,7 +105,18 @@
         <button type="button" id="pd-gps" class="btn primary">I'm standing here</button>
         <p class="muted small">…or type the coordinates of this spot (WGS84), e.g. read from the
           map's grid or a landmark you looked up earlier:</p>
-        <input id="pd-coords" placeholder="-33.9628, 18.4098" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <!-- Plain text inputs on purpose: the iPhone decimal keypad has no minus key. -->
+        <div class="coord-row">
+          <label for="pd-lat">Latitude</label>
+          <input id="pd-lat" placeholder="-33.9628" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="sign-btn" data-for="pd-lat" aria-label="Flip latitude between north and south">±</button>
+        </div>
+        <div class="coord-row">
+          <label for="pd-lon">Longitude</label>
+          <input id="pd-lon" placeholder="18.4098" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button type="button" class="sign-btn" data-for="pd-lon" aria-label="Flip longitude between east and west">±</button>
+        </div>
+        <button type="button" id="pd-paste" class="btn" hidden>📋 Paste coordinates</button>
         <p id="pd-error" class="error small" hidden></p>
         <button type="button" id="pd-enter" class="btn">Use these coordinates</button>
       </div>

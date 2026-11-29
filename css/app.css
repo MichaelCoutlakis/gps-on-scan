@@ -221,6 +221,16 @@ input {
   color: var(--text);
 }
 
+.coord-row {
+  display: grid;
+  grid-template-columns: 5.5em 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+.coord-row input { min-width: 0; }
+.coord-row input[aria-invalid="true"] { border-color: var(--danger); }
+.sign-btn { min-width: 44px; padding: 0; font-size: 20px; }
+
 .toast {
   position: fixed;
   left: 50%;

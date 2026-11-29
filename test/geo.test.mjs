@@ -1,6 +1,6 @@
 // Quick checks for the calibration maths. Run with: npm test
 import assert from 'node:assert/strict';
-import { fitTransform, parseLatLon, apply } from '../js/geo.js';
+import { fitTransform, parseLatLon, parseCoord, flipSign, apply } from '../js/geo.js';
 
 // A made-up "true" mapping from lat/lon to photo pixels around a point in the mountains,
 // including perspective, so we can check each model recovers what it should.
@@ -84,4 +84,28 @@ check('parse coordinate formats', () => {
   close(lat, -33.96278, 1e-4, 'lat'); close(lon, 18.40972, 1e-4, 'lon');
   assert.equal(parseLatLon('hello'), null);
   assert.equal(parseLatLon('95, 10'), null);
+});
+
+check('parse a single coordinate', () => {
+  assert.equal(parseCoord('-33.9628', 'lat'), -33.9628);
+  assert.equal(parseCoord('+18.4098', 'lon'), 18.4098);
+  assert.equal(parseCoord('33.9628 S', 'lat'), -33.9628);
+  close(parseCoord(`33°57'46"S`, 'lat'), -33.96278, 1e-4, 'dms');
+  close(parseCoord('18 24 35 E', 'lon'), 18.40972, 1e-4, 'spaced dms');
+  close(parseCoord(`18°24.5'W`, 'lon'), -18.40833, 1e-4, 'decimal minutes');
+  assert.equal(parseCoord('33 S', 'lon'), null, 'S is not a longitude');
+  assert.equal(parseCoord('-33 S', 'lat'), null, 'sign and hemisphere');
+  assert.equal(parseCoord('91', 'lat'), null);
+  assert.equal(parseCoord('179.9', 'lon'), 179.9);
+  assert.equal(parseCoord('33 61', 'lat'), null, '61 minutes');
+  assert.equal(parseCoord('', 'lat'), null);
+  assert.equal(parseCoord('abc', 'lat'), null);
+});
+
+check('flip sign', () => {
+  assert.equal(flipSign('33.96'), '-33.96');
+  assert.equal(flipSign('-33.96'), '33.96');
+  assert.equal(flipSign(`33°57'46"S`), `33°57'46"N`);
+  assert.equal(flipSign('18 24 35 e'), '18 24 35 W');
+  assert.equal(flipSign(''), '-');
 });
